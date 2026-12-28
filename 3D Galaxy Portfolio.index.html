@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nishat Fatma — 3D Galaxy Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #050816;
+      --ink: #f4f6fb;
+      --muted: #b8c4dc;
+      --accent: #7dd3fc;
+      --accent2: #c084fc;
+      --glass: rgba(8, 13, 30, 0.74);
+      --border: rgba(165, 180, 252, 0.34);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; background: var(--bg); }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #webgl {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      z-index: 1; display: block; cursor: grab;
+    }
+    #webgl:active { cursor: grabbing; }
+
+    #sparkleCanvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      z-index: 35; pointer-events: none;
+    }
+
+    /* Top Minimal Header */
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px;
+      background: linear-gradient(to bottom, rgba(5, 8, 22, 0.8), transparent);
+      pointer-events: none;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      pointer-events: auto; text-decoration: none; color: #fff;
+    }
+    .monogram {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 28px; letter-spacing: 0.04em; line-height: 1;
+    }
+    .scroll-orb {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      display: grid; place-items: center; font-size: 13px; color: #e2e8f0;
+      background: rgba(8, 13, 30, 0.45); backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+    .scroll-orb:hover { border-color: var(--accent); color: var(--accent); }
+
+    .nav-actions {
+      display: flex; align-items: center; gap: 14px; pointer-events: auto;
+    }
+    .nav-text-btn {
+      background: none; border: none; color: #e2e8f0;
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+      cursor: pointer; padding: 4px 6px; transition: color 0.2s ease;
+    }
+    .nav-text-btn:hover { color: var(--accent); }
+    .nav-pill-edit {
+      background: rgba(165, 180, 252, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      border-radius: 999px;
+      color: #f3e8ff;
+      font-size: 12px; font-weight: 500;
+      padding: 5px 12px; cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+    .nav-pill-edit:hover { background: rgba(192, 132, 252, 0.28); }
+
+    /* Menu Overlay */
+    .menu-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(5, 8, 22, 0.94);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .menu-overlay.open { opacity: 1; pointer-events: auto; }
+    .menu-close {
+      position: absolute; top: 20px; right: 24px;
+      background: none; border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; width: 38px; height: 38px; border-radius: 50%;
+      font-size: 18px; cursor: pointer;
+    }
+    .menu-link {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(32px, 6vw, 54px); color: #f8fafc;
+      text-decoration: none; transition: color 0.2s ease, transform 0.2s ease;
+    }
+    .menu-link:hover { color: var(--accent); transform: translateX(6px); }
+
+    /* Editable Config Modal */
+    .edit-modal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(4, 7, 18, 0.82); backdrop-filter: blur(14px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .edit-modal.open { opacity: 1; pointer-events: auto; }
+    .edit-box {
+      width: min(520px, 100%); max-height: 86vh; overflow-y: auto;
+      background: rgba(11, 16, 36, 0.96);
+      border: 1px solid rgba(165, 180, 252, 0.42);
+      border-radius: 22px; padding: 24px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    }
+    .edit-box h3 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 30px; font-weight: 400; margin-bottom: 4px;
+    }
+    .edit-box p.sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .edit-field { margin-bottom: 12px; }
+    .edit-field label {
+      display: block; font-size: 11px; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 4px;
+    }
+    .edit-field input {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff; font-size: 13px; font-family: 'Inter', sans-serif;
+    }
+    .edit-field input:focus { outline: none; border-color: var(--accent); }
+    .edit-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Main Scroll Sections */
+    main { position: relative; z-index: 10; pointer-events: none; }
+    section { position: relative; width: 100%; }
+    .interactive { pointer-events: auto; }
+
+    /* HERO */
+    #hero {
+      min-height: 100vh; display: flex; flex-direction: column;
+      justify-content: flex-end; padding: 0 7vw 54px;
+    }
+    .hero-headline {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(46px, 8vw, 94px); line-height: 0.96;
+      font-weight: 400; color: #fff; margin-bottom: 16px;
+      text-shadow: 0 6px 36px rgba(0, 0, 0, 0.6);
+    }
+    .hero-headline em { font-style: italic; color: #e9d5ff; }
+    .hero-name {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(22px, 2.8vw, 32px); color: #f8fafc; margin-bottom: 4px;
+    }
+    .hero-role { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+    .hero-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px;
+    }
+    .hero-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-white {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 22px; border-radius: 999px;
+      background: #f8fafc; color: #060c1f;
+      font-size: 13px; font-weight: 600; text-decoration: none;
+      border: none; cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn-white:hover { background: var(--accent); transform: translateY(-2px); }
+
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 18px; border-radius: 999px;
+      background: rgba(8, 13, 30, 0.52); color: #f1f5f9;
+      font-size: 12.5px; font-weight: 500; text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.3); cursor: pointer;
+      backdrop-filter: blur(10px); transition: all 0.2s ease;
+    }
+    .btn-outline:hover {
+      border-color: var(--accent); color: #fff;
+      background: rgba(125, 211, 252, 0.14);
+    }
+    .drag-hint { font-size: 12px; color: rgba(226, 232, 240, 0.72); }
+
+    /* ABOUT ME GLASS CARD */
+    #about {
+      min-height: 100vh; display: flex; align-items: flex-end;
+      padding: 90px 7vw 60px;
+    }
+    .about-card {
+      width: min(560px, 100%);
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 26px; padding: 30px 26px 26px;
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+    }
+    .about-title {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(32px, 4vw, 44px); font-weight: 400; line-height: 1.05;
+      margin-bottom: 10px;
+    }
+    .about-tagline {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 20px; line-height: 1.25; color: #dbeafe; margin-bottom: 16px;
+    }
+    .tab-bar {
+      display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 18px; scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: none; border: none; color: #94a3b8;
+      font-size: 12.5px; font-weight: 500; cursor: pointer;
+      padding: 2px 0 11px; white-space: nowrap; flex-shrink: 0;
+      position: relative; transition: color 0.2s ease;
+    }
+    .tab-btn:hover { color: #f8fafc; }
+    .tab-btn.active { color: #fff; }
+    .tab-btn.active::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+      height: 2px; background: var(--accent);
+    }
+    .tab-content {
+      min-height: 120px; font-size: 13.5px; line-height: 1.65;
+      color: #dbeafe; margin-bottom: 20px;
+    }
+    .tab-content ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .tab-content li strong { color: #fff; font-weight: 600; }
+    .tab-content li span { color: #93c5fd; font-size: 12px; }
+    .card-footer-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+
+    /* 3D SHOWCASE TRACK (9 unique cards!) */
+    #work { height: 680vh; position: relative; }
+    .work-sticky {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 0 7vw 52px; pointer-events: none;
+    }
+    .work-caption { max-width: 520px; pointer-events: auto; }
+    .work-meta {
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 4px;
+    }
+    .work-stack { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .work-title {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(32px, 5vw, 52px); font-weight: 400; line-height: 1.05;
+      color: #fff; margin-bottom: 10px; text-shadow: 0 6px 28px rgba(0, 0, 0, 0.6);
+    }
+    .work-desc {
+      font-size: 13.8px; line-height: 1.56; color: #e2e8f0;
+      margin-bottom: 18px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+    }
+
+    /* WHAT I WORK WITH */
+    #skills {
+      min-height: 92vh; display: flex; flex-direction: column;
+      justify-content: center; padding: 100px 7vw;
+    }
+    .section-serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(40px, 6vw, 66px); font-weight: 400; line-height: 1.04;
+      margin-bottom: 34px; text-shadow: 0 6px 32px rgba(0, 0, 0, 0.55);
+    }
+    .skills-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 26px; max-width: 1080px;
+      background: rgba(7, 11, 26, 0.6);
+      border: 1px solid rgba(165, 180, 252, 0.24);
+      border-radius: 24px; padding: 32px;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .skill-col h3 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 26px; font-weight: 400; color: #c4b5fd; margin-bottom: 10px;
+    }
+    .skill-col p { font-size: 13.5px; line-height: 1.75; color: #e2e8f0; }
+
+    /* MY JOURNEY */
+    #journey {
+      min-height: 100vh; display: flex; flex-direction: column;
+      justify-content: center; padding: 100px 7vw;
+    }
+    .timeline {
+      max-width: 720px; display: flex; flex-direction: column; gap: 20px;
+      background: rgba(7, 11, 26, 0.6);
+      border: 1px solid rgba(165, 180, 252, 0.24);
+      border-radius: 24px; padding: 32px;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .tl-item { border-left: 2px solid rgba(192, 132, 252, 0.55); padding-left: 18px; }
+    .tl-date { font-size: 11.5px; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 2px; font-weight: 500; }
+    .tl-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 25px; font-weight: 400; color: #fff; line-height: 1.15; }
+    .tl-org { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* CONTACT */
+    #contact {
+      min-height: 88vh; display: flex; flex-direction: column;
+      justify-content: flex-end; padding: 100px 7vw 64px;
+    }
+    .contact-email {
+      font-size: clamp(18px, 2.5vw, 24px); color: #f8fafc;
+      text-decoration: underline; text-underline-offset: 6px;
+      text-decoration-color: rgba(192, 132, 252, 0.7);
+      cursor: pointer; background: none; border: none; padding: 0;
+      margin-bottom: 22px; display: inline-block; text-align: left;
+    }
+    .contact-email:hover { color: var(--accent); }
+    .credit { margin-top: 24px; font-size: 12.5px; color: #94a3b8; }
+
+    .toast {
+      position: fixed; top: 72px; right: 24px; z-index: 70;
+      padding: 9px 15px; border-radius: 999px;
+      background: rgba(14, 20, 44, 0.94); border: 1px solid var(--accent);
+      color: #e0f2fe; font-size: 12px; opacity: 0;
+      transform: translateY(-8px); pointer-events: none; transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 720px) {
+      .top-bar { padding: 14px 16px; }
+      #hero, #about, .work-sticky, #skills, #journey, #contact { padding-left: 18px; padding-right: 18px; }
+      .work-sticky { padding-bottom: 30px; }
+      .work-title { font-size: 28px; margin-bottom: 6px; }
+      .work-desc { font-size: 12.5px; margin-bottom: 12px; }
+      .about-card, .skills-grid, .timeline { padding: 22px 18px; }
+      .drag-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webgl"></canvas>
+  <canvas id="sparkleCanvas"></canvas>
+  <div class="toast" id="toast">Saved!</div>
+
+  <header class="top-bar">
+    <a href="#hero" class="brand">
+      <span class="monogram" id="hdrMonogram">NF</span>
+      <span class="scroll-orb">↓</span>
+    </a>
+    <div class="nav-actions">
+      <button class="nav-pill-edit" id="editOpenBtn">Edit</button>
+      <button class="nav-text-btn" id="soundBtn">Sound off</button>
+      <button class="nav-text-btn" id="menuOpenBtn">Menu</button>
+    </div>
+  </header>
+
+  <div class="menu-overlay" id="menuOverlay">
+    <button class="menu-close" id="menuCloseBtn" aria-label="Close menu">×</button>
+    <a href="#hero" class="menu-link">Home</a>
+    <a href="#about" class="menu-link">About me</a>
+    <a href="#work" class="menu-link">Showcase</a>
+    <a href="#skills" class="menu-link">What I work with</a>
+    <a href="#journey" class="menu-link">My journey</a>
+    <a href="#contact" class="menu-link">Contact</a>
+  </div>
+
+  <!-- Editable Portfolio Details Modal -->
+  <div class="edit-modal" id="editModal">
+    <div class="edit-box">
+      <h3>Edit Portfolio</h3>
+      <p class="sub">Update your details and links anytime — changes save automatically in your browser.</p>
+      <div class="edit-field"><label>Full Name</label><input id="edName" type="text" /></div>
+      <div class="edit-field"><label>Role / Subtitle</label><input id="edRole" type="text" /></div>
+      <div class="edit-field"><label>Email</label><input id="edEmail" type="email" /></div>
+      <div class="edit-field"><label>Website Link</label><input id="edWebsite" type="url" placeholder="https://yourwebsite.com" /></div>
+      <div class="edit-field"><label>LinkedIn URL</label><input id="edLinkedin" type="url" /></div>
+      <div class="edit-field"><label>GitHub URL</label><input id="edGithub" type="url" /></div>
+      <div class="edit-field"><label>Instagram URL</label><input id="edInstagram" type="url" /></div>
+      <div class="edit-field"><label>WhatsApp Channel URL</label><input id="edWhatsapp" type="url" /></div>
+      <div class="edit-actions">
+        <button class="btn-white" id="saveEditBtn" style="padding:10px 20px;">Save &amp; Apply</button>
+        <button class="btn-outline" id="resetEditBtn" style="padding:9px 16px;">Reset Default</button>
+        <button class="btn-outline" id="closeEditBtn" style="padding:9px 16px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- 1. HERO -->
+    <section id="hero">
+      <div class="interactive">
+        <h1 class="hero-headline">I evaluate it,<br /><em>then I build it.</em></h1>
+        <div class="hero-name" id="heroName">Nishat Fatma</div>
+        <div class="hero-role" id="heroRole">PhD Scholar / AI &amp; Digital Marketing Specialist</div>
+        <div class="hero-row">
+          <div class="hero-btns">
+            <a href="#work" class="btn-white">See the work</a>
+            <a href="#about" class="btn-outline">Scroll down</a>
+          </div>
+          <span class="drag-hint">Drag to spin 3D sculpture · Tap for sparkles</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ABOUT ME -->
+    <section id="about">
+      <div class="about-card interactive">
+        <h2 class="about-title">About me</h2>
+        <p class="about-tagline">I turn AI research, data, and community ideas into real impact.</p>
+        <div class="tab-bar" id="tabBar">
+          <button class="tab-btn active" data-tab="me">Me</button>
+          <button class="tab-btn" data-tab="exp">Experience</button>
+          <button class="tab-btn" data-tab="edu">Education</button>
+          <button class="tab-btn" data-tab="skills">Skills &amp; Tools</button>
+          <button class="tab-btn" data-tab="cert">Certificates</button>
+          <button class="tab-btn" data-tab="lang">Languages</button>
+        </div>
+        <div class="tab-content" id="tabContent"></div>
+        <div class="card-footer-row">
+          <div class="hero-btns" style="gap:8px;">
+            <a id="abLinkedin" href="https://www.linkedin.com/in/nishat-fatma-696859268" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:8px 14px;font-size:11.5px;">LinkedIn</a>
+            <a id="abGithub" href="https://github.com/nixi33-svg" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:8px 14px;font-size:11.5px;">GitHub</a>
+            <a id="abInstagram" href="https://www.instagram.com/nixi0.9?lqvp=bXgxcWZ5NWRsc2lp" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:8px 14px;font-size:11.5px;">Instagram</a>
+            <a id="abWhatsapp" href="https://whatsapp.com/channel/0029VbDDP89ElagssQid0I1D" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:8px 14px;font-size:11.5px;">WhatsApp Channel</a>
+          </div>
+          <span class="drag-hint">Drag to spin</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 3D GALAXY SHOWCASE (9 DIFFERENT-DESIGN FLOATING CARDS) -->
+    <section id="work">
+      <div class="work-sticky">
+        <div class="work-caption">
+          <div class="work-meta" id="workCounter">1 of 9</div>
+          <div class="work-stack" id="workStack">Outlier AI · CrowdGen</div>
+          <h2 class="work-title" id="workTitle">AI Model Evaluation</h2>
+          <p class="work-desc" id="workDesc"></p>
+          <div class="hero-btns" style="gap:10px;">
+            <button class="btn-white" id="nextCardBtn" style="padding:10px 20px;font-size:12.5px;">Next screen →</button>
+            <a id="workLinkBtn" href="https://www.linkedin.com/in/nishat-fatma-696859268" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:9px 18px;font-size:12.5px;">View work ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. WHAT I WORK WITH -->
+    <section id="skills">
+      <h2 class="section-serif">What I work with</h2>
+      <div class="skills-grid interactive">
+        <div class="skill-col">
+          <h3>AI &amp; LLM Evaluation</h3>
+          <p>AI Model Evaluation, LLM Evaluation, Prompt Assessment, Rubric Design, AI Training Data, Data Annotation, Response Quality &amp; Safety QA, Responsible AI</p>
+        </div>
+        <div class="skill-col">
+          <h3>Web, App &amp; Cloud</h3>
+          <p>Responsive Website &amp; App Building, UI/UX Prototyping (Figma), Google Cloud Platform (GCP), AWS Cloud Essentials, GitHub, AI-Assisted Development</p>
+        </div>
+        <div class="skill-col">
+          <h3>Analytics &amp; Community</h3>
+          <p>SQL (Basic), Advanced Excel, Google Sheets, Data Analysis, Research Methodology, KPI Dashboards, Event Hosting, Campus Outreach, PR &amp; SMM</p>
+        </div>
+        <div class="skill-col">
+          <h3>Tools &amp; Platforms</h3>
+          <p>Google Gemini, Google Cloud, Google Veo, Google Lyria, IBM Watsonx, ChatGPT, OpenAI Codex, Claude, Antigravity, Figma, Kling AI, Canva, CapCut</p>
+        </div>
+        <div class="skill-col">
+          <h3>Languages</h3>
+          <p>English (Fluent)<br />Hindi (Native)<br />Urdu (Fluent)<br />Korean (Conversational)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MY JOURNEY -->
+    <section id="journey">
+      <h2 class="section-serif">My journey</h2>
+      <div class="timeline interactive">
+        <div class="tl-item"><div class="tl-date">Nov 2026 – Present</div><div class="tl-title">Google Student Ambassador</div><div class="tl-org">Team Gemini · GID: 14924</div></div>
+        <div class="tl-item"><div class="tl-date">Feb 2026 – Jul 2026</div><div class="tl-title">Social Media Associate Intern</div><div class="tl-org">Labour Resources &amp; Migrant Workers Welfare Dept., Govt. of Bihar</div></div>
+        <div class="tl-item"><div class="tl-date">Jan 2026 – Present</div><div class="tl-title">AI Evaluation &amp; Data Specialist (Freelance)</div><div class="tl-org">Outlier AI &amp; CrowdGen</div></div>
+        <div class="tl-item"><div class="tl-date">2026 – Present</div><div class="tl-title">PhD in Business Management</div><div class="tl-org">Aryabhatta Knowledge University</div></div>
+        <div class="tl-item"><div class="tl-date">Apr 2025 – Dec 2025</div><div class="tl-title">Communication Trainer</div><div class="tl-org">PlanetSpark</div></div>
+        <div class="tl-item"><div class="tl-date">2024</div><div class="tl-title">MBA — Marketing &amp; HR</div><div class="tl-org">Aryabhatta Knowledge University</div></div>
+        <div class="tl-item"><div class="tl-date">Jun 2023 – Jul 2023</div><div class="tl-title">Marketing Management Intern</div><div class="tl-org">Dainik Jagran</div></div>
+        <div class="tl-item"><div class="tl-date">2021</div><div class="tl-title">B.Com (Hons.) — Accounts</div><div class="tl-org">Patliputra University</div></div>
+      </div>
+    </section>
+
+    <!-- 6. CONTACT -->
+    <section id="contact">
+      <div class="interactive">
+        <h2 class="hero-headline" style="font-size:clamp(42px,7vw,78px);margin-bottom:16px;">Let’s make<br /><em>something good.</em></h2>
+        <button class="contact-email" id="copyEmailBtn">nfatma642@gmail.com</button>
+        <div class="hero-btns" style="gap:10px;">
+          <a id="ctMail" href="mailto:nfatma642@gmail.com" class="btn-white" style="padding:10px 22px;">Send email</a>
+          <a id="ctWebsite" href="https://github.com/nixi33-svg" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:10px 18px;">Website</a>
+          <a id="ctLinkedin" href="https://www.linkedin.com/in/nishat-fatma-696859268" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:10px 18px;">LinkedIn</a>
+          <a id="ctGithub" href="https://github.com/nixi33-svg" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:10px 18px;">GitHub</a>
+          <a id="ctInstagram" href="https://www.instagram.com/nixi0.9?lqvp=bXgxcWZ5NWRsc2lp" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:10px 18px;">Instagram</a>
+          <a id="ctWhatsapp" href="https://whatsapp.com/channel/0029VbDDP89ElagssQid0I1D" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:10px 18px;">WhatsApp Channel</a>
+        </div>
+        <div class="credit" id="creditLine">Nishat Fatma · India</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HO_LOGO_DATA = "data:image/jpeg;base64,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";
+
+    /* =========================================================================
+       1. EDITABLE PROFILE CONFIG (saved in localStorage)
+       ========================================================================= */
+    const DEFAULT_PROFILE = {
+      name: 'Nishat Fatma',
+      role: 'PhD Scholar / AI & Digital Marketing Specialist',
+      email: 'nfatma642@gmail.com',
+      website: 'https://github.com/nixi33-svg',
+      linkedin: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+      github: 'https://github.com/nixi33-svg',
+      instagram: 'https://www.instagram.com/nixi0.9?lqvp=bXgxcWZ5NWRsc2lp',
+      whatsapp: 'https://whatsapp.com/channel/0029VbDDP89ElagssQid0I1D'
+    };
+
+    function loadProfile() {
+      try {
+        const saved = localStorage.getItem('nishat_portfolio_profile_v2');
+        return saved ? Object.assign({}, DEFAULT_PROFILE, JSON.parse(saved)) : Object.assign({}, DEFAULT_PROFILE);
+      } catch (e) { return Object.assign({}, DEFAULT_PROFILE); }
+    }
+
+    let PROFILE = loadProfile();
+
+    function applyProfile() {
+      const initials = PROFILE.name.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || 'NF';
+      document.getElementById('hdrMonogram').textContent = initials;
+      document.getElementById('heroName').textContent = PROFILE.name;
+      document.getElementById('heroRole').textContent = PROFILE.role;
+      document.getElementById('copyEmailBtn').textContent = PROFILE.email;
+      document.getElementById('ctMail').href = 'mailto:' + PROFILE.email;
+      document.getElementById('ctWebsite').href = PROFILE.website || '#';
+      document.getElementById('ctLinkedin').href = PROFILE.linkedin || '#';
+      document.getElementById('ctGithub').href = PROFILE.github || '#';
+      document.getElementById('ctInstagram').href = PROFILE.instagram || '#';
+      document.getElementById('ctWhatsapp').href = PROFILE.whatsapp || '#';
+      document.getElementById('abLinkedin').href = PROFILE.linkedin || '#';
+      document.getElementById('abGithub').href = PROFILE.github || '#';
+      document.getElementById('abInstagram').href = PROFILE.instagram || '#';
+      document.getElementById('abWhatsapp').href = PROFILE.whatsapp || '#';
+      document.getElementById('creditLine').textContent = PROFILE.name + ' · India';
+      document.title = PROFILE.name + ' — 3D Galaxy Portfolio';
+    }
+    applyProfile();
+
+    /* =========================================================================
+       2. ABOUT TABS & 9 UNIQUE SHOWCASE CARDS (WITH PDF WORK EXAMPLES)
+       ========================================================================= */
+    const ABOUT_TABS = {
+      me: `I am <strong>Nishat Fatma</strong>, a PhD Scholar in Business Management at Aryabhatta Knowledge University with an MBA in Marketing &amp; HR. I evaluate LLM outputs using structured rubrics, analyze campaign data, build AI marketing prototypes, and lead communities including <strong>Hidden Opporty</strong> and Google Student Ambassador initiatives.`,
+      exp: `<ul>
+        <li><strong>Google Student Ambassador</strong> · <span>Team Gemini (GID: 14924)</span></li>
+        <li><strong>Founder, Hidden Opporty</strong> · <span>Student Opportunity Community</span></li>
+        <li><strong>AI Evaluation &amp; Data Specialist</strong> · <span>Outlier AI &amp; CrowdGen</span></li>
+        <li><strong>Social Media Associate Intern</strong> · <span>Govt. of Bihar (Feb–Jul 2026)</span></li>
+      </ul>`,
+      edu: `<ul>
+        <li><strong>PhD in Business Management</strong> · <span>Aryabhatta Knowledge University (2026–Present)</span></li>
+        <li><strong>MBA (Marketing &amp; HR)</strong> · <span>Aryabhatta Knowledge University (2024)</span></li>
+        <li><strong>B.Com (Hons.) Accounts</strong> · <span>Patliputra University (2021)</span></li>
+      </ul>`,
+      skills: `<ul>
+        <li><strong>AI &amp; LLM</strong> · <span>Model Evaluation, Prompt Assessment, Rubric Design, Training Data QA</span></li>
+        <li><strong>Data &amp; Research</strong> · <span>SQL (Basic), Advanced Excel, Google Sheets, Dashboards</span></li>
+        <li><strong>Web &amp; Cloud</strong> · <span>Figma, Google Cloud, AWS Cloud Essentials, GitHub</span></li>
+        <li><strong>Tools</strong> · <span>Gemini, Veo, Lyria, Watsonx, ChatGPT, Codex, Claude, Antigravity, Kling AI, Canva, CapCut</span></li>
+      </ul>`,
+      cert: `<ul>
+        <li><strong>MongoDB Learning Initiative</strong> · <span>GeeksforGeeks &amp; MongoDB (7 Verified Badges)</span></li>
+        <li><strong>AWS Cloud Practitioner Essentials</strong> · <span>Amazon Web Services</span></li>
+        <li><strong>Google Digital Garage</strong> · <span>Digital Marketing</span></li>
+        <li><strong>IBM Z Day 2025 &amp; IBM Granite</strong> · <span>AI Agents &amp; Data</span></li>
+        <li><strong>Tata GenAI Analytics</strong> · <span>Forage · OutlierEDU Rubrics</span></li>
+        <li><strong>Unstop Talent Award 2024</strong> · <span>Campuscrew 100k Honor · HP LIFE</span></li>
+      </ul>`,
+      lang: `<ul>
+        <li><strong>English</strong> · <span>Fluent</span></li>
+        <li><strong>Hindi</strong> · <span>Native</span></li>
+        <li><strong>Urdu</strong> · <span>Fluent</span></li>
+        <li><strong>Korean</strong> · <span>Conversational</span></li>
+      </ul>`
+    };
+
+    const SHOWCASE_CARDS = [
+      {
+        design: 'rubric',
+        meta: '1 of 9',
+        stack: 'Outlier AI · CrowdGen',
+        title: 'AI Model Evaluation',
+        desc: 'Evaluating LLM responses for accuracy, relevance, safety, and quality using structured evaluation rubrics and AI training data annotation.',
+        link: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+        linkLabel: 'LinkedIn ↗'
+      },
+      {
+        design: 'google',
+        meta: '2 of 9',
+        stack: 'Team Gemini · GID: 14924',
+        title: 'Google Student Ambassador',
+        desc: 'Selected for Semester 2 – 2026 at Aryabhatta Knowledge University, leading campus outreach, workshops, and AI learning initiatives.',
+        link: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+        linkLabel: 'LinkedIn ↗'
+      },
+      {
+        design: 'founder',
+        meta: '3 of 9',
+        stack: 'YouTube · WhatsApp Channel · LinkedIn',
+        title: 'Founder — Hidden Opporty',
+        desc: 'Built and manage a student opportunity community curating internships, scholarships, and tech updates — Learn · Grow · Succeed.',
+        link: 'https://whatsapp.com/channel/0029VbDDP89ElagssQid0I1D',
+        linkLabel: 'Join Channel ↗'
+      },
+      {
+        design: 'contentsprint',
+        meta: '4 of 9',
+        stack: 'IBM Dev Day Hackathon 2026 · Watsonx',
+        title: 'ContentSprint',
+        desc: 'AI-powered social media campaign generator — smart content calendars, captions, hashtags & campaign automation concept built with Team Skyup.',
+        link: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+        linkLabel: 'Project Details ↗'
+      },
+      {
+        design: 'mongodb',
+        meta: '5 of 9',
+        stack: 'GeeksforGeeks × MongoDB · 7 Verified Badges',
+        title: 'MongoDB Learning Initiative',
+        desc: 'Completed GfG Campus Mantri Initiative with 7 badges: Core Architecture, CRUD, Indexing, SQL-to-NoSQL, Schema Design, Vector Search & RAG Apps.',
+        link: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+        linkLabel: 'View Badges ↗'
+      },
+      {
+        design: 'bihar',
+        meta: '6 of 9',
+        stack: 'Excel · Dashboards · Campaign Analytics',
+        title: 'Govt. of Bihar Internship',
+        desc: 'Social Media Associate Intern at Labour Resources & Migrant Workers Welfare Dept. — campaign creatives, KPI dashboards & insights.',
+        link: 'https://www.linkedin.com/in/nishat-fatma-696859268',
+        linkLabel: 'View Profile ↗'
+      },
+      {
+        design: 'storytelling',
+        meta: '7 of 9',
+        stack: 'OpenAI Dots · NPU Scholarship · Reels',
+        title: 'Content & Storytelling',
+        desc: 'Creative portfolio work: OpenAI Dots graphic design, Scholarship in China 2027 (NPU) social campaign, and CROWNTHIEF gaming reel.',
+        link: 'https://www.instagram.com/reel/DfwgmQ1BctD/?cplk=MWZ3bXVsbHZkbzIwcQ==',
+        linkLabel: 'Watch Reel ↗'
+      },
+      {
+        design: 'skills',
+        meta: '8 of 9',
+        stack: 'AWS · GCP · Gemini · Figma · SQL · Excel',
+        title: 'Skills & AI Toolkit',
+        desc: 'Full stack of AI evaluation, data analytics, AWS Cloud Essentials, Watsonx, Claude, Veo, Lyria, Kling AI, Figma, Canva & CapCut.',
+        link: 'https://github.com/nixi33-svg',
+        linkLabel: 'GitHub ↗'
+      },
+      {
+        design: 'languages',
+        meta: '9 of 9',
+        stack: 'English · Hindi · Urdu · Korean',
+        title: 'Languages',
+        desc: 'Multilingual communicator: English (Fluent), Hindi (Native), Urdu (Fluent), and Korean (Conversational).',
+        link: 'https://www.instagram.com/nixi0.9?lqvp=bXgxcWZ5NWRsc2lp',
+        linkLabel: 'Instagram ↗'
+      }
+    ];
+
+    /* =========================================================================
+       3. UNIQUE ART DIRECTION RENDERER FOR EACH OF THE 9 3D CARDS
+       ========================================================================= */
+    const hoLogoImg = new Image();
+    hoLogoImg.src = HO_LOGO_DATA;
+
+    function createUniqueCardTexture(c, onUpdate) {
+      const cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 640;
+      const ctx = cv.getContext('2d');
+      const tex = new THREE.CanvasTexture(cv);
+      tex.anisotropy = 4;
+
+      function draw() {
+        ctx.clearRect(0, 0, 1024, 640);
+
+        if (c.design === 'rubric') {
+          // 1. Blueprint dark grid + Evaluation Rubric meter bars
+          const g = ctx.createLinearGradient(0, 0, 1024, 640);
+          g.addColorStop(0, '#071124'); g.addColorStop(1, '#0e1e3f');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          ctx.strokeStyle = 'rgba(125,211,252,0.12)'; ctx.lineWidth = 1;
+          for (let x = 0; x < 1024; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 640); ctx.stroke(); }
+          for (let y = 0; y < 640; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.strokeRect(20, 20, 984, 600);
+          ctx.fillStyle = '#7dd3fc'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('1 OF 9  ·  LLM & RUBRICS QA', 68, 92);
+          ctx.fillStyle = '#fff'; ctx.font = '400 96px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Evaluating AI', 68, 220); ctx.fillText('with precision.', 68, 315);
+          [['Accuracy', 0.94], ['Relevance', 0.91], ['Safety QA', 0.96]].forEach(([lbl, v], i) => {
+            const by = 400 + i * 58;
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '500 22px Inter, sans-serif'; ctx.fillText(lbl, 68, by);
+            ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(220, by - 18, 420, 16);
+            const bar = ctx.createLinearGradient(220, 0, 640, 0); bar.addColorStop(0, '#38bdf8'); bar.addColorStop(1, '#818cf8');
+            ctx.fillStyle = bar; ctx.fillRect(220, by - 18, 420 * v, 16);
+          });
+        } else if (c.design === 'google') {
+          // 2. Crisp luminous Google Blue/White campus card
+          const g = ctx.createLinearGradient(0, 0, 1024, 640);
+          g.addColorStop(0, '#f8fbff'); g.addColorStop(1, '#dbeafe');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          // Google 4-color bottom stripe
+          const stripe = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
+          stripe.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(i * 256, 616, 256, 24); });
+          ctx.fillStyle = '#1e3a8a'; ctx.font = '600 26px Inter, sans-serif';
+          ctx.fillText('2 OF 9  ·  TEAM GEMINI  ·  GID: 14924', 68, 96);
+          ctx.fillStyle = '#0f172a'; ctx.font = '400 104px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Google Student', 68, 250); ctx.fillText('Ambassador', 68, 354);
+          ctx.fillStyle = '#2563eb'; ctx.font = '500 32px Inter, sans-serif';
+          ctx.fillText('Semester 2 – 2026  ·  Aryabhatta Knowledge Univ.', 68, 444);
+          // Subtle Gemini 4-point star emblem on right
+          ctx.save(); ctx.translate(860, 220); ctx.fillStyle = '#4285F4';
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            ctx.lineTo(Math.cos(a) * 86, Math.sin(a) * 86);
+            ctx.lineTo(Math.cos(a + Math.PI / 4) * 20, Math.sin(a + Math.PI / 4) * 20);
+          }
+          ctx.closePath(); ctx.fill(); ctx.restore();
+        } else if (c.design === 'founder') {
+          // 3. Deep royal violet card featuring the REAL Hidden Opporty logo!
+          const g = ctx.createLinearGradient(0, 0, 1024, 640);
+          g.addColorStop(0, '#13092b'); g.addColorStop(1, '#2b125c');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          const halo = ctx.createRadialGradient(780, 320, 20, 780, 320, 280);
+          halo.addColorStop(0, 'rgba(168,85,247,0.48)'); halo.addColorStop(1, 'transparent');
+          ctx.fillStyle = halo; ctx.fillRect(0, 0, 1024, 640);
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 6; ctx.strokeRect(20, 20, 984, 600);
+          ctx.fillStyle = '#d8b4fe'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('3 OF 9  ·  FOUNDER & COMMUNITY', 68, 102);
+          ctx.fillStyle = '#fff'; ctx.font = '400 94px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Hidden', 68, 250); ctx.fillText('Opporty', 68, 344);
+          ctx.fillStyle = '#e9d5ff'; ctx.font = '500 26px Inter, sans-serif';
+          ctx.fillText('Learn · Grow · Succeed', 68, 412);
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '400 22px Inter, sans-serif';
+          ctx.fillText('YouTube · WhatsApp Channel · LinkedIn', 68, 468);
+          // Draw circular logo emblem
+          ctx.save();
+          ctx.beginPath(); ctx.arc(780, 320, 150, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#a855f7'; ctx.stroke();
+          ctx.clip();
+          if (hoLogoImg.complete && hoLogoImg.naturalWidth > 0) {
+            ctx.drawImage(hoLogoImg, 630, 170, 300, 300);
+          }
+          ctx.restore();
+        } else if (c.design === 'contentsprint') {
+          // 4. Diagonal split modern marketing poster (ContentSprint!)
+          ctx.fillStyle = '#f5f3ff'; ctx.fillRect(0, 0, 1024, 640);
+          ctx.fillStyle = '#4c1d95';
+          ctx.beginPath(); ctx.moveTo(620, 0); ctx.lineTo(1024, 0); ctx.lineTo(1024, 640); ctx.lineTo(480, 640); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#6d28d9'; ctx.font = '700 24px Inter, sans-serif';
+          ctx.fillText('4 OF 9  ·  IBM DEV DAY HACKATHON', 64, 96);
+          ctx.fillStyle = '#1e1b4b'; ctx.font = '400 100px "Instrument Serif", Georgia, serif';
+          ctx.fillText('ContentSprint', 64, 248);
+          ctx.fillStyle = '#475569'; ctx.font = '500 28px Inter, sans-serif';
+          ctx.fillText('AI Social Media Campaign Generator', 64, 314);
+          ['Smart Calendar', 'Captions & Tags', 'Watsonx AI'].forEach((pill, i) => {
+            ctx.fillStyle = '#ede9fe'; ctx.fillRect(64, 380 + i * 56, 250, 42);
+            ctx.fillStyle = '#5b21b6'; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText(pill, 88, 408 + i * 56);
+          });
+          ctx.fillStyle = '#e9d5ff'; ctx.font = '600 26px Inter, sans-serif';
+          ctx.fillText('Team Skyup', 660, 290);
+          ctx.fillStyle = '#fff'; ctx.font = '400 22px Inter, sans-serif';
+          ctx.fillText('Nishat Fatma (Lead)', 660, 336);
+          ctx.fillText('Afsha Fatma (MBA)', 660, 372);
+        } else if (c.design === 'mongodb') {
+          // 5. Forest-green & gold MongoDB × GeeksforGeeks certificate card
+          const g = ctx.createLinearGradient(0, 0, 1024, 640);
+          g.addColorStop(0, '#022c22'); g.addColorStop(1, '#065f46');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 6; ctx.strokeRect(20, 20, 984, 600);
+          ctx.fillStyle = '#a7f3d0'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('5 OF 9  ·  GEEKSFORGEEKS × MONGODB', 68, 96);
+          ctx.fillStyle = '#fff'; ctx.font = '400 88px "Instrument Serif", Georgia, serif';
+          ctx.fillText('MongoDB Learning', 68, 224); ctx.fillText('Initiative', 68, 314);
+          ctx.fillStyle = '#fde68a'; ctx.font = '600 28px Inter, sans-serif';
+          ctx.fillText('COMPLETED  ·  7 VERIFIED BADGES', 68, 390);
+          ['CRUD', 'Indexing', 'NoSQL', 'Schema', 'Vector AI', 'RAG'].forEach((b, i) => {
+            const bx = 68 + (i % 3) * 200, by = 446 + Math.floor(i / 3) * 62;
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, by, 176, 44);
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, 176, 44);
+            ctx.fillStyle = '#ecfdf5'; ctx.font = '600 20px Inter, sans-serif';
+            ctx.fillText(b, bx + 20, by + 29);
+          });
+        } else if (c.design === 'bihar') {
+          // 6. Executive amber & charcoal analytics dashboard card
+          ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 1024, 640);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(0, 0, 16, 640);
+          ctx.fillStyle = '#fbbf24'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('6 OF 9  ·  GOVT. OF BIHAR INTERNSHIP', 68, 96);
+          ctx.fillStyle = '#fff'; ctx.font = '400 84px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Data & Campaign', 68, 224); ctx.fillText('Dashboards', 68, 310);
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '400 24px Inter, sans-serif';
+          ctx.fillText('Labour Resources & Migrant Workers Welfare Dept.', 68, 376);
+          // Mini rising KPI bar chart
+          [90, 140, 120, 195, 230, 275].forEach((h, i) => {
+            ctx.fillStyle = i === 5 ? '#fbbf24' : 'rgba(251,191,36,0.38)';
+            ctx.fillRect(68 + i * 76, 565 - h * 0.55, 52, h * 0.55);
+          });
+        } else if (c.design === 'storytelling') {
+          // 7. 3-column magazine collage card (OpenAI Dots / China Scholarship / CROWNTHIEF)
+          ctx.fillStyle = '#090912'; ctx.fillRect(0, 0, 1024, 640);
+          const cols = [
+            ['#1e1b4b', '#818cf8', 'GRAPHIC DESIGN', 'OpenAI\nDots', 'Always-On Agents'],
+            ['#0c2a3e', '#38bdf8', 'SOCIAL CONTENT', 'China\n2027', 'NPU Scholarship'],
+            ['#2d132c', '#f472b6', 'VIDEO & REELS', 'CROWN\nTHIEF', 'IG Gaming Reel']
+          ];
+          cols.forEach(([bg, ac, tag, head, sub], i) => {
+            const x = 36 + i * 324;
+            ctx.fillStyle = bg; ctx.fillRect(x, 120, 304, 480);
+            ctx.strokeStyle = ac; ctx.lineWidth = 3; ctx.strokeRect(x, 120, 304, 480);
+            ctx.fillStyle = ac; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(tag, x + 28, 178);
+            ctx.fillStyle = '#fff'; ctx.font = '400 62px "Instrument Serif", Georgia, serif';
+            head.split('\n').forEach((ln, li) => ctx.fillText(ln, x + 28, 290 + li * 66));
+            ctx.fillStyle = '#e2e8f0'; ctx.font = '400 22px Inter, sans-serif'; ctx.fillText(sub, x + 28, 535);
+          });
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('7 OF 9  ·  CONTENT, DESIGN & DIGITAL STORYTELLING', 36, 76);
+        } else if (c.design === 'skills') {
+          // 8. Constellation node-web layout for Skills & AI Toolkit
+          const g = ctx.createRadialGradient(512, 320, 30, 512, 320, 620);
+          g.addColorStop(0, '#172554'); g.addColorStop(1, '#060a18');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          const nodes = [['Gemini', 210, 190], ['AWS', 512, 140], ['Figma', 810, 210], ['Watsonx', 220, 470], ['Claude', 512, 500], ['SQL / Excel', 800, 460]];
+          ctx.strokeStyle = 'rgba(125,211,252,0.35)'; ctx.lineWidth = 2;
+          nodes.forEach(([, nx, ny]) => { ctx.beginPath(); ctx.moveTo(512, 320); ctx.lineTo(nx, ny); ctx.stroke(); });
+          nodes.forEach(([nm, nx, ny]) => {
+            ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(nx, ny, 52, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = '#e0f2fe'; ctx.font = '600 20px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(nm, nx, ny + 7);
+          });
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff'; ctx.font = '400 72px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Skills & Tools', 512, 344);
+          ctx.textAlign = 'left';
+        } else {
+          // 9. Minimal warm editorial poster for Languages
+          const g = ctx.createLinearGradient(0, 0, 1024, 640);
+          g.addColorStop(0, '#1f102e'); g.addColorStop(1, '#0f172a');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+          ctx.strokeStyle = 'rgba(240,171,252,0.35)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(820, 320, 260, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(820, 320, 180, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#f0abfc'; ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('9 OF 9  ·  MULTILINGUAL', 72, 100);
+          ctx.fillStyle = '#fff'; ctx.font = '400 96px "Instrument Serif", Georgia, serif';
+          ctx.fillText('Four Languages,', 72, 236); ctx.fillText('One Voice.', 72, 336);
+          ctx.fillStyle = '#e9d5ff'; ctx.font = '500 30px Inter, sans-serif';
+          ctx.fillText('English  ·  Hindi  ·  Urdu  ·  Korean', 72, 466);
+        }
+
+        tex.needsUpdate = true;
+        if (onUpdate) onUpdate();
+      }
+
+      draw();
+      if (c.design === 'founder' && !hoLogoImg.complete) {
+        hoLogoImg.addEventListener('load', draw, { once: true });
+      }
+      return tex;
+    }
+
+    /* =========================================================================
+       4. THREE.JS GALAXY SKY + MOONLIT OCEAN + 9 FLOATING 3D CARDS
+       ========================================================================= */
+    const canvas = document.getElementById('webgl');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050816);
+    scene.fog = new THREE.FogExp2(0x090e26, 0.013);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 3.2, 11);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // Galaxy Nebula Sky Dome (Deep indigo, violet Milky Way dust, soft cyan & rose nebula clouds)
+    const skyC = document.createElement('canvas');
+    skyC.width = 1024; skyC.height = 512;
+    const sk = skyC.getContext('2d');
+    const sGrad = sk.createLinearGradient(0, 0, 0, 512);
+    sGrad.addColorStop(0.0, '#040614');
+    sGrad.addColorStop(0.42, '#0d1030');
+    sGrad.addColorStop(0.76, '#151942');
+    sGrad.addColorStop(1.0, '#080e24');
+    sk.fillStyle = sGrad; sk.fillRect(0, 0, 1024, 512);
+
+    // Diagonal Milky Way nebula clouds
+    const nebulae = [
+      [240, 180, 220, 'rgba(139,92,246,0.22)'],
+      [480, 140, 260, 'rgba(56,189,248,0.16)'],
+      [740, 210, 240, 'rgba(217,70,239,0.16)'],
+      [380, 260, 180, 'rgba(244,114,182,0.10)'],
+      [620, 120, 200, 'rgba(99,102,241,0.22)']
+    ];
+    nebulae.forEach(([x, y, r, col]) => {
+      const ng = sk.createRadialGradient(x, y, 8, x, y, r);
+      ng.addColorStop(0, col); ng.addColorStop(1, 'transparent');
+      sk.fillStyle = ng; sk.fillRect(0, 0, 1024, 512);
+    });
+    // Tiny distant galaxy dust stars baked into sky dome
+    for (let i = 0; i < 650; i++) {
+      const sx = Math.random() * 1024, sy = Math.random() * 380;
+      const sr = Math.random() * 1.4;
+      sk.fillStyle = i % 5 === 0 ? '#bae6fd' : (i % 7 === 0 ? '#f5d0fe' : '#ffffff');
+      sk.globalAlpha = 0.25 + Math.random() * 0.7;
+      sk.fillRect(sx, sy, sr, sr);
+    }
+    sk.globalAlpha = 1;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(210, 24, 16),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0x8aa2e0, 0.92));
+    const moonLight = new THREE.DirectionalLight(0xe0e7ff, 1.3);
+    moonLight.position.set(0, 24, -50); scene.add(moonLight);
+    const rimGlow = new THREE.PointLight(0xa855f7, 2.2, 26);
+    rimGlow.position.set(-2, 3, 2); scene.add(rimGlow);
+
+    // Luminous Moon
+    const moonCv = document.createElement('canvas'); moonCv.width = 256; moonCv.height = 256;
+    const mCtx = moonCv.getContext('2d');
+    const mGrad = mCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+    mGrad.addColorStop(0.0, '#ffffff');
+    mGrad.addColorStop(0.32, '#f1f5f9');
+    mGrad.addColorStop(0.38, 'rgba(196,181,253,0.48)');
+    mGrad.addColorStop(0.7, 'rgba(125,211,252,0.12)');
+    mGrad.addColorStop(1.0, 'rgba(125,211,252,0)');
+    mCtx.fillStyle = mGrad; mCtx.fillRect(0, 0, 256, 256);
+    const moonSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(moonCv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    moonSprite.scale.set(38, 38, 1); moonSprite.position.set(0, 20, -118); scene.add(moonSprite);
+
+    // Rippling Moonlit Ocean
+    const waterGeo = new THREE.PlaneGeometry(220, 320, 64, 64);
+    const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({
+      color: 0x0b1536, roughness: 0.2, metalness: 0.82, emissive: 0x111538, emissiveIntensity: 0.6
+    }));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, -1.2, -62); scene.add(water);
+    const waterBaseZ = waterGeo.attributes.position.array.slice();
+
+    // Rich Multi-Color 3D Galaxy Starfield
+    const starCount = 1500;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const palette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xbae6fd),
+      new THREE.Color(0xd8b4fe),
+      new THREE.Color(0xfde68a),
+      new THREE.Color(0xf9a8d4)
+    ];
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 140;
+      starPos[i * 3 + 1] = Math.random() * 52 - 1;
+      starPos[i * 3 + 2] = 20 - Math.random() * 165;
+      const col = palette[i % palette.length];
+      starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+      size: 0.2, transparent: true, opacity: 0.88, vertexColors: true
+    }));
+    scene.add(stars);
+
+    // Subtle shooting star streak
+    const shootGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-6, -1.8, 0)]);
+    const shootStar = new THREE.Line(shootGeo, new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75 }));
+    shootStar.position.set(40, 26, -65);
+    scene.add(shootStar);
+
+    // Hero Platform + Draggable 3D Sculpture
+    const heroGroup = new THREE.Group(); heroGroup.position.set(0, 0.2, 0);
+    const platBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 2.8, 0.18, 48),
+      new THREE.MeshStandardMaterial({ color: 0x10183a, metalness: 0.8, roughness: 0.24, emissive: 0x312e81, emissiveIntensity: 0.55 })
+    );
+    platBase.position.y = -0.6; heroGroup.add(platBase);
+    [2.62, 1.9, 1.15].forEach((r, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(r - 0.05, r + 0.03, 64),
+        new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x7dd3fc : 0xc084fc, side: THREE.DoubleSide, transparent: true, opacity: 0.85 - idx * 0.18 })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.5; heroGroup.add(ring);
+    });
+
+    const avatar = new THREE.Group();
+    const innerCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.15, 2),
+      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x6366f1, emissiveIntensity: 0.85, wireframe: true, transparent: true, opacity: 0.5 })
+    );
+    innerCore.position.y = 1.65; avatar.add(innerCore);
+    const jewel = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.68, 0),
+      new THREE.MeshStandardMaterial({ color: 0xf5d0fe, emissive: 0x38bdf8, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.85, transparent: true, opacity: 0.9 })
+    );
+    jewel.position.y = 1.65; avatar.add(jewel);
+    const orbits = [];
+    [[1.85, 0x7dd3fc, 0.55], [2.2, 0xc084fc, -0.45], [1.45, 0xfde68a, 1.1]].forEach(([rad, col, tilt]) => {
+      const torus = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.024, 12, 80), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
+      torus.position.y = 1.65; torus.rotation.x = Math.PI * 0.38; torus.rotation.y = tilt;
+      avatar.add(torus); orbits.push(torus);
+    });
+    heroGroup.add(avatar); scene.add(heroGroup);
+
+    // 9 Unique Floating 3D Showcase Cards + Glowing Connecting Line
+    const cardPositions = [], cardMeshes = [];
+    SHOWCASE_CARDS.forEach((c, idx) => {
+      const side = idx % 2 === 0 ? 1 : -1;
+      const x = side * 3.8;
+      const y = 2.0 + (idx % 2) * 0.45;
+      const z = -14 - idx * 10.5;
+      cardPositions.push(new THREE.Vector3(x, y, z));
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 4.0),
+        new THREE.MeshBasicMaterial({ map: createUniqueCardTexture(c), side: THREE.DoubleSide })
+      );
+      mesh.position.set(x, y, z); mesh.rotation.y = side * (window.innerWidth < 768 ? -0.06 : -0.2);
+      scene.add(mesh); cardMeshes.push(mesh);
+    });
+    const curveGeo = new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1, 0), ...cardPositions]).getPoints(220));
+    scene.add(new THREE.Line(curveGeo, new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.48 })));
+
+    /* =========================================================================
+       5. INTERACTIONS: TABS, EDIT MODAL, MENU, CHILL K-POP R&B & SPARKLES
+       ========================================================================= */
+    const tabContent = document.getElementById('tabContent');
+    function setTab(k) {
+      tabContent.innerHTML = ABOUT_TABS[k];
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === k));
+    }
+    setTab('me');
+    document.getElementById('tabBar').addEventListener('click', (e) => {
+      if (e.target.dataset && e.target.dataset.tab) setTab(e.target.dataset.tab);
+    });
+
+    // Menu
+    const menuOverlay = document.getElementById('menuOverlay');
+    document.getElementById('menuOpenBtn').addEventListener('click', () => menuOverlay.classList.add('open'));
+    document.getElementById('menuCloseBtn').addEventListener('click', () => menuOverlay.classList.remove('open'));
+    document.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', () => menuOverlay.classList.remove('open')));
+
+    // Toast
+    const toast = document.getElementById('toast');
+    function showToast(msg) {
+      toast.textContent = msg; toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Editable Portfolio Modal
+    const editModal = document.getElementById('editModal');
+    function openEditor() {
+      document.getElementById('edName').value = PROFILE.name;
+      document.getElementById('edRole').value = PROFILE.role;
+      document.getElementById('edEmail').value = PROFILE.email;
+      document.getElementById('edWebsite').value = PROFILE.website;
+      document.getElementById('edLinkedin').value = PROFILE.linkedin;
+      document.getElementById('edGithub').value = PROFILE.github;
+      document.getElementById('edInstagram').value = PROFILE.instagram;
+      document.getElementById('edWhatsapp').value = PROFILE.whatsapp;
+      editModal.classList.add('open');
+    }
+    document.getElementById('editOpenBtn').addEventListener('click', openEditor);
+    document.getElementById('closeEditBtn').addEventListener('click', () => editModal.classList.remove('open'));
+    document.getElementById('saveEditBtn').addEventListener('click', () => {
+      PROFILE = {
+        name: document.getElementById('edName').value.trim() || DEFAULT_PROFILE.name,
+        role: document.getElementById('edRole').value.trim() || DEFAULT_PROFILE.role,
+        email: document.getElementById('edEmail').value.trim() || DEFAULT_PROFILE.email,
+        website: document.getElementById('edWebsite').value.trim() || DEFAULT_PROFILE.website,
+        linkedin: document.getElementById('edLinkedin').value.trim() || DEFAULT_PROFILE.linkedin,
+        github: document.getElementById('edGithub').value.trim() || DEFAULT_PROFILE.github,
+        instagram: document.getElementById('edInstagram').value.trim() || DEFAULT_PROFILE.instagram,
+        whatsapp: document.getElementById('edWhatsapp').value.trim() || DEFAULT_PROFILE.whatsapp
+      };
+      try { localStorage.setItem('nishat_portfolio_profile_v2', JSON.stringify(PROFILE)); } catch (e) {}
+      applyProfile();
+      editModal.classList.remove('open');
+      showToast('Portfolio updated!');
+    });
+    document.getElementById('resetEditBtn').addEventListener('click', () => {
+      PROFILE = Object.assign({}, DEFAULT_PROFILE);
+      try { localStorage.removeItem('nishat_portfolio_profile_v2'); } catch (e) {}
+      applyProfile(); openEditor();
+      showToast('Reset to defaults');
+    });
+
+    // Copy email
+    document.getElementById('copyEmailBtn').addEventListener('click', () => {
+      const email = PROFILE.email;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(() => showToast('Copied: ' + email)).catch(() => fallbackCopy(email));
+      } else { fallbackCopy(email); }
+    });
+    function fallbackCopy(t) {
+      const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Copied: ' + t); } catch (e) { showToast(t); }
+      document.body.removeChild(ta);
+    }
+
+    // Showcase text updater
+    let activeWorkIdx = 0;
+    const workSection = document.getElementById('work');
+    function updateWorkCaption(idx) {
+      const c = SHOWCASE_CARDS[idx];
+      document.getElementById('workCounter').textContent = c.meta;
+      document.getElementById('workStack').textContent = c.stack;
+      document.getElementById('workTitle').textContent = c.title;
+      document.getElementById('workDesc').textContent = c.desc;
+      const lb = document.getElementById('workLinkBtn');
+      lb.href = c.link; lb.textContent = c.linkLabel;
+    }
+    updateWorkCaption(0);
+    document.getElementById('nextCardBtn').addEventListener('click', () => {
+      const next = (activeWorkIdx + 1) % SHOWCASE_CARDS.length;
+      const span = Math.max(1, workSection.offsetHeight - window.innerHeight);
+      window.scrollTo({ top: workSection.offsetTop + (next / (SHOWCASE_CARDS.length - 1)) * span, behavior: 'smooth' });
+    });
+
+    // Chill moody K-pop R&B / lo-fi music
+    let audioCtx = null, soundOn = false, musicMaster = null, musicTimer = null, kStep = 0;
+    const BEAT = 0.68;
+    const KPOP_PROG = [
+      { bass: 87.31, chord: [174.61, 220.00, 261.63, 329.63], mel: [392.00, 329.63] },
+      { bass: 82.41, chord: [164.81, 196.00, 246.94, 293.66], mel: [329.63, 293.66] },
+      { bass: 73.42, chord: [146.83, 174.61, 220.00, 261.63], mel: [261.63, 329.63] },
+      { bass: 65.41, chord: [130.81, 196.00, 246.94, 293.66], mel: [246.94, 261.63] }
+    ];
+    function playSoftKick(t) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      o.connect(g); g.connect(musicMaster); o.start(t); o.stop(t + 0.26);
+    }
+    function playMutedRim(t) {
+      const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = 340; f.type = 'bandpass'; f.frequency.value = 620;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      o.connect(f); f.connect(g); g.connect(musicMaster); o.start(t); o.stop(t + 0.08);
+    }
+    function playRhodesChord(freqs, t, dur) {
+      freqs.forEach((fq, i) => {
+        const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        o.type = i % 2 === 0 ? 'sine' : 'triangle'; o.frequency.value = fq; f.type = 'lowpass'; f.frequency.value = 640;
+        g.gain.setValueAtTime(0.0001, t + i * 0.025); g.gain.linearRampToValueAtTime(0.028, t + i * 0.025 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(musicMaster); o.start(t + i * 0.025); o.stop(t + dur + 0.1);
+      });
+    }
+    function playKpopBar() {
+      if (!soundOn || !audioCtx || !musicMaster) return;
+      const now = audioCtx.currentTime + 0.03, p = KPOP_PROG[kStep % KPOP_PROG.length]; kStep++;
+      playRhodesChord(p.chord, now, BEAT * 2.3); playRhodesChord(p.chord, now + BEAT * 2.5, BEAT * 1.45);
+      const bo = audioCtx.createOscillator(), bg = audioCtx.createGain();
+      bo.type = 'sine'; bo.frequency.value = p.bass;
+      bg.gain.setValueAtTime(0.0001, now); bg.gain.linearRampToValueAtTime(0.09, now + 0.05); bg.gain.exponentialRampToValueAtTime(0.0001, now + BEAT * 3.6);
+      bo.connect(bg); bg.connect(musicMaster); bo.start(now); bo.stop(now + BEAT * 3.8);
+      playSoftKick(now); playMutedRim(now + BEAT); playSoftKick(now + BEAT * 2.5); playMutedRim(now + BEAT * 3);
+      p.mel.forEach((mf, i) => {
+        const mt = now + BEAT * (i === 0 ? 1.5 : 3.25), o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = mf; f.type = 'lowpass'; f.frequency.value = 780;
+        g.gain.setValueAtTime(0.0001, mt); g.gain.linearRampToValueAtTime(0.026, mt + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, mt + 1.15);
+        o.connect(f); f.connect(g); g.connect(musicMaster); o.start(mt); o.stop(mt + 1.25);
+      });
+    }
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      soundOn = !soundOn; e.target.textContent = soundOn ? 'Sound on' : 'Sound off';
+      if (soundOn) {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC();
+          const lpf = audioCtx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 920;
+          musicMaster = audioCtx.createGain(); musicMaster.gain.value = 0.85;
+          musicMaster.connect(lpf); lpf.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        musicMaster.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.2);
+        playKpopBar(); if (musicTimer) clearInterval(musicTimer);
+        musicTimer = setInterval(playKpopBar, BEAT * 4 * 1000);
+      } else {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (musicMaster && audioCtx) musicMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      }
+    });
+
+    // Touch/click sparkles
+    const spCanvas = document.getElementById('sparkleCanvas'), spCtx = spCanvas.getContext('2d');
+    function resizeSparkle() { spCanvas.width = window.innerWidth; spCanvas.height = window.innerHeight; }
+    resizeSparkle(); window.addEventListener('resize', resizeSparkle);
+    const sparkles = [], spColors = ['#fff', '#7dd3fc', '#d8b4fe', '#fde68a', '#f9a8d4'];
+    function spawnSparkles(x, y, cnt = 12) {
+      for (let i = 0; i < cnt; i++) {
+        const a = Math.random() * Math.PI * 2, spd = 0.9 + Math.random() * 3.4;
+        sparkles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 0.6, size: 3 + Math.random() * 5.5, life: 1, decay: 0.018 + Math.random() * 0.02, color: spColors[Math.floor(Math.random() * spColors.length)], rot: Math.random() * Math.PI });
+      }
+    }
+    window.addEventListener('pointerdown', e => spawnSparkles(e.clientX, e.clientY, 16));
+    window.addEventListener('pointermove', e => { if (e.buttons > 0 || e.pointerType === 'touch') spawnSparkles(e.clientX, e.clientY, 4); });
+    (function drawSp() {
+      spCtx.clearRect(0, 0, spCanvas.width, spCanvas.height);
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const p = sparkles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.life -= p.decay; p.rot += 0.05;
+        if (p.life <= 0) { sparkles.splice(i, 1); continue; }
+        spCtx.save(); spCtx.translate(p.x, p.y); spCtx.rotate(p.rot); spCtx.globalAlpha = Math.max(0, p.life);
+        spCtx.fillStyle = p.color; spCtx.shadowColor = p.color; spCtx.shadowBlur = 12; spCtx.beginPath();
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; spCtx.lineTo(Math.cos(a) * p.size * p.life, Math.sin(a) * p.size * p.life); spCtx.lineTo(Math.cos(a + Math.PI / 4) * p.size * p.life * 0.25, Math.sin(a + Math.PI / 4) * p.size * p.life * 0.25); }
+        spCtx.closePath(); spCtx.fill(); spCtx.restore();
+      }
+      requestAnimationFrame(drawSp);
+    })();
+
+    // Drag to spin 3D figure
+    let dragging = false, lastX = 0, spinVel = 0;
+    window.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, a, input, .about-card, .skills-grid, .timeline, .menu-overlay, .edit-modal')) return;
+      dragging = true; lastX = e.clientX;
+    });
+    window.addEventListener('pointermove', e => { if (!dragging) return; spinVel = (e.clientX - lastX) * 0.012; avatar.rotation.y += spinVel; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => dragging = false);
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+    // Animation loop
+    const clock = new THREE.Clock();
+    let smoothWorkP = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+      const wPos = waterGeo.attributes.position.array;
+      for (let i = 0; i < wPos.length; i += 3) wPos[i + 2] = Math.sin(waterBaseZ[i] * 0.2 + t * 0.9) * 0.14 + Math.cos(waterBaseZ[i + 1] * 0.18 + t * 0.7) * 0.14;
+      waterGeo.attributes.position.needsUpdate = true;
+
+      // Galaxy slow rotation + shooting star glide
+      stars.rotation.z = t * 0.008;
+      shootStar.position.x -= dt * 28; shootStar.position.y -= dt * 8;
+      if (shootStar.position.x < -55) { shootStar.position.set(55 + Math.random() * 20, 22 + Math.random() * 14, -65 - Math.random() * 25); }
+
+      if (!dragging) { avatar.rotation.y += spinVel + dt * 0.24; spinVel *= 0.94; }
+      jewel.rotation.x += dt * 0.3; orbits[0].rotation.z += dt * 0.45; orbits[1].rotation.z -= dt * 0.35; orbits[2].rotation.x += dt * 0.25;
+      avatar.position.y = Math.sin(t * 1.4) * 0.16;
+      cardMeshes.forEach((m, i) => { m.position.y = cardPositions[i].y + Math.sin(t * 1.1 + i) * 0.18; });
+
+      const workTop = workSection.offsetTop, workSpan = Math.max(1, workSection.offsetHeight - window.innerHeight);
+      const rawWorkP = Math.max(0, Math.min(1, (window.scrollY - workTop) / workSpan));
+      smoothWorkP += (rawWorkP - smoothWorkP) * 0.08;
+      const totalScrollPct = window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+      if (window.scrollY < workTop - window.innerHeight * 0.4) {
+        const p = Math.max(0, Math.min(1, window.scrollY / window.innerHeight));
+        camera.position.set(THREE.MathUtils.lerp(0, -1.6, p), THREE.MathUtils.lerp(2.8, 3.3, p), THREE.MathUtils.lerp(9.8, 10.6, p));
+        camera.lookAt(THREE.MathUtils.lerp(0, 1.2, p), 1.4, 0);
+      } else if (window.scrollY <= workTop + workSpan + window.innerHeight * 0.2) {
+        const fIdx = smoothWorkP * (SHOWCASE_CARDS.length - 1);
+        const i0 = Math.floor(fIdx), i1 = Math.min(SHOWCASE_CARDS.length - 1, i0 + 1), frac = fIdx - i0;
+        const target = new THREE.Vector3().lerpVectors(cardPositions[i0], cardPositions[i1], frac);
+        const isPortrait = camera.aspect < 0.95;
+        // Pull camera back far enough so the entire 6.4-unit wide card fits cleanly inside narrow phone screens
+        const halfCardW = 3.55;
+        const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+        const hFovHalfTan = Math.tan(vFovRad / 2) * camera.aspect;
+        const neededZ = isPortrait ? Math.max(12.5, (halfCardW / Math.max(0.22, hFovHalfTan)) * 1.12) : 11.6;
+        const camX = isPortrait ? target.x * 0.98 : target.x * 0.55;
+        const lookY = isPortrait ? target.y - 1.55 : target.y - 0.35;
+        camera.position.set(camX + Math.sin(t * 0.4) * 0.14, target.y + (isPortrait ? 0.1 : 0.3), target.z + neededZ);
+        camera.lookAt(isPortrait ? target.x : target.x * 0.85, lookY, target.z);
+        const nearest = Math.round(fIdx);
+        if (nearest !== activeWorkIdx) { activeWorkIdx = nearest; updateWorkCaption(activeWorkIdx); }
+      } else {
+        camera.position.set(0, 4.4 + Math.sin(t * 0.35) * 0.2, -84 - Math.min(1, totalScrollPct) * 10);
+        camera.lookAt(0, 6.2, -118);
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
